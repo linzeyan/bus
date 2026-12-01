@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>公車轉乘規劃 — 雙北公車路線與即時到站</title>
+  <meta name="description" content="輸入起點和目的地，找出雙北現在可以搭的公車：直達或轉乘一次，附即時到站時間。">
+  <link rel="icon" href="icon.png">
+  <style>
+    :root { color-scheme: light dark; --fg: #1c1c1e; --muted: #6e6e73; --bg: #fff; --card: #f2f2f7; --accent: #0b4fd6; }
+    @media (prefers-color-scheme: dark) { :root { --fg: #f2f2f7; --muted: #a1a1a6; --bg: #000; --card: #1c1c1e; --accent: #5a9bff; } }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 17px/1.6 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif; color: var(--fg); background: var(--bg); }
+    main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
+    header { display: flex; gap: 20px; align-items: center; }
+    header img { width: 96px; height: 96px; border-radius: 22px; }
+    h1 { font-size: 34px; margin: 0; line-height: 1.2; }
+    .tag { color: var(--muted); margin: 4px 0 0; }
+    h2 { font-size: 22px; margin: 40px 0 12px; }
+    ul { padding-left: 1.2em; }
+    li { margin: 6px 0; }
+    .shots { display: flex; gap: 16px; overflow-x: auto; padding: 8px 0; }
+    .shots img { width: 240px; border-radius: 24px; background: var(--card); flex: none; }
+    .card { background: var(--card); border-radius: 16px; padding: 16px 20px; }
+    a { color: var(--accent); }
+    footer { color: var(--muted); font-size: 14px; margin-top: 48px; }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <div>
+      <h1>公車轉乘規劃</h1>
+      <p class="tag">雙北公車，現在出發怎麼搭最快。</p>
+    </div>
+  </header>
+
+  <h2>功能</h2>
+  <ul>
+    <li>輸入起點與目的地，列出直達或轉乘一次的公車方案，依抵達時間排序。</li>
+    <li>即時到站：下一班幾分後到、末班車已過的路線不推薦、走過去來不及的車會明白告訴你。</li>
+    <li>地圖顯示公車實際行駛的道路、上下車站與步行路線。</li>
+    <li>起點、目的地一鍵互換，回程一樣快。</li>
+    <li>不用帳號，不收集任何資料。</li>
+  </ul>
+
+  <h2 id="support">支援</h2>
+  <div class="card">
+    <p>有問題或建議，請到 <a href="https://github.com/linzeyan/bus/issues">GitHub Issues</a> 回報。</p>
+    <p>目前涵蓋臺北市、新北市的市區公車。乘車時間依站間距離推估，尖峰時段可能較久。</p>
+  </div>
+
+  <h2>資料來源</h2>
+  <p>路線與站牌：交通部運輸資料流通服務平臺（TDX）。即時到站：臺北市政府公共運輸處、新北市政府。依政府資料開放授權條款第 1 版使用。</p>
+
+  <footer>
+    <a href="privacy.html">隱私權政策</a> · © 2026 Zeyan Lin
+  </footer>
+</main>
+</body>
+</html>

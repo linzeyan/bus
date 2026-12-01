@@ -1,0 +1,51 @@
+name: Bus
+options:
+  bundleIdPrefix: com.zeyanlin
+  deploymentTarget:
+    # MapKit for SwiftUI (Map content builder, MapPolyline) and @Observable need iOS 17.
+    iOS: "17.0"
+  developmentLanguage: zh-Hant
+
+packages:
+  TransitCore:
+    path: TransitCore
+
+targets:
+  Bus:
+    type: application
+    platform: iOS
+    sources:
+      - path: Bus
+    dependencies:
+      - package: TransitCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zeyanlin.bus
+        PRODUCT_NAME: Bus
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "6.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: 公車規劃
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: 用目前位置當起點或目的地，找附近的公車站。位置只在 App 裡使用，不會傳出。
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_ITSAppUsesNonExemptEncryption: NO
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.navigation
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # Simulator: ad-hoc signing, no Apple account needed.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY[sdk=iphonesimulator*]: "-"
+        # Device / TestFlight / App Store: standard automatic signing.
+        CODE_SIGN_STYLE[sdk=iphoneos*]: Automatic
+        CODE_SIGN_IDENTITY[sdk=iphoneos*]: Apple Development
+        DEVELOPMENT_TEAM[sdk=iphoneos*]: NKJSLB6HBR
+
+schemes:
+  Bus:
+    build:
+      targets:
+        Bus: all
+    run:
+      config: Debug

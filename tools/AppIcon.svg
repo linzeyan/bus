@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F80FF"/>
+      <stop offset="1" stop-color="#0B4FD6"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- Route from origin to destination behind the bus: what the app plans. -->
+  <path d="M190 840 C 190 640, 834 680, 834 470 L 834 200" fill="none" stroke="#9CC3FF" stroke-width="34" stroke-linecap="round" stroke-dasharray="2 64"/>
+  <circle cx="190" cy="840" r="46" fill="#FFFFFF"/>
+  <circle cx="190" cy="840" r="20" fill="#2F80FF"/>
+  <circle cx="834" cy="200" r="46" fill="#FF5A4E"/>
+  <circle cx="834" cy="200" r="18" fill="#FFFFFF"/>
+  <!-- Bus, front view -->
+  <g transform="translate(512 520)">
+    <rect x="-210" y="-250" width="420" height="470" rx="76" fill="#FFFFFF"/>
+    <rect x="-90" y="-226" width="180" height="34" rx="12" fill="#0B4FD6"/>
+    <rect x="-168" y="-168" width="336" height="200" rx="34" fill="#0B4FD6"/>
+    <rect x="-168" y="60" width="336" height="18" rx="9" fill="#D7E6FF"/>
+    <circle cx="-122" cy="140" r="34" fill="#FFC23A"/>
+    <circle cx="122" cy="140" r="34" fill="#FFC23A"/>
+    <rect x="-176" y="206" width="86" height="76" rx="22" fill="#FFFFFF"/>
+    <rect x="90" y="206" width="86" height="76" rx="22" fill="#FFFFFF"/>
+    <rect x="-244" y="-170" width="30" height="96" rx="15" fill="#FFFFFF"/>
+    <rect x="214" y="-170" width="30" height="96" rx="15" fill="#FFFFFF"/>
+  </g>
+</svg>

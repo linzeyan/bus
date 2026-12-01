@@ -1,0 +1,6 @@
+/docs
+/build/
+/Bus.xcodeproj/
+/TransitCore/.build/
+/TransitCore/.swiftpm/
+.DS_Store
