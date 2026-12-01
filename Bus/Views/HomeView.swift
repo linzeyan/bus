@@ -54,8 +54,14 @@ struct HomeView: View {
             .onChange(of: model.origin) { model.replan() }
             .onChange(of: model.location.coordinate == nil) { model.replan() }
             #if DEBUG
-                .onChange(of: model.itineraries.first?.id) {
-                    if model.debugOpenFirst, path.isEmpty, let id = model.itineraries.first?.id { path = [id] }
+                // Wait for a plan made with live data: the pre-live first pick can vanish once
+                // arrivals land, leaving the pushed screen on "這個方案已不適用".
+                .onChange(of: model.isPlanning) {
+                    if model.debugOpenFirst, model.hasLive, !model.isPlanning, path.isEmpty,
+                        let id = model.itineraries.first?.id
+                    {
+                        path = [id]
+                    }
                 }
             #endif
         }
