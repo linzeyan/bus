@@ -7,6 +7,7 @@ public enum Arrival: Sendable, Equatable {
     case skipped  // traffic control: the bus won't stop here
     case lastBusGone
     case noServiceToday
+    case scheduled(Int)
 
     /// Feed convention shared by Taipei and New Taipei: seconds, or -1…-4 status codes.
     init?(feedValue: Int) {
@@ -16,6 +17,37 @@ public enum Arrival: Sendable, Equatable {
         case -2: self = .skipped
         case -3: self = .lastBusGone
         case -4: self = .noServiceToday
+        default: return nil
+        }
+    }
+}
+
+extension Arrival {
+    private static let taipei: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Asia/Taipei")!
+        return c
+    }()
+
+    init?(taiwanBus text: String, at now: Date) {
+        let digits = text.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
+        switch text {
+        case "進站中": self = .inSeconds(0)
+        case "即將進站": self = .inSeconds(60)
+        case _ where text.contains("駛離"): self = .lastBusGone
+        case _ where text.contains("停駛"): self = .noServiceToday
+        case _ where text.contains("不停靠"): self = .skipped
+        case _ where text.contains("未發車") || text == "動態發車": self = .notDeparted
+        case _ where text.contains(":") && digits.count == 2:
+            let parts = Self.taipei.dateComponents([.hour, .minute, .second], from: now)
+            let nowSeconds = (parts.hour! * 60 + parts.minute!) * 60 + parts.second!
+            var diff = (digits[0] * 60 + digits[1]) * 60 - nowSeconds
+            if diff < -12 * 3600 { diff += 24 * 3600 }
+            self = .scheduled(max(0, diff))
+        case _ where text.hasSuffix("分") && text.contains("時") && digits.count == 2:
+            self = .inSeconds((digits[0] * 60 + digits[1]) * 60)
+        case _ where text.hasSuffix("時") && digits.count == 1: self = .inSeconds(digits[0] * 3600)
+        case _ where text.hasSuffix("分") && digits.count == 1: self = .inSeconds(digits[0] * 60)
         default: return nil
         }
     }
@@ -53,8 +85,11 @@ public struct LiveBoard: Sendable {
             let shift = Int(at.timeIntervalSince(b.fetchedAt))
             guard shift > 0 else { return b.arrivals }
             return b.arrivals.mapValues {
-                if case .inSeconds(let s) = $0 { return .inSeconds(max(0, s - shift)) }
-                return $0
+                switch $0 {
+                case .inSeconds(let s): .inSeconds(max(0, s - shift))
+                case .scheduled(let s): .scheduled(max(0, s - shift))
+                default: $0
+                }
             }
         }
         return LiveBoard(fetchedAt: at, arrivals: rebased(self).merging(rebased(other)) { _, new in new })
@@ -87,6 +122,28 @@ public enum Feeds {
         for row in try JSONDecoder().decode(Body.self, from: json).busInfo {
             guard let v = Int(row.estimateTime), let a = Arrival(feedValue: v) else { continue }
             board.arrivals[RouteStop(route: "TPE\(row.routeID)", stop: "TPE\(row.stopID)")] = a
+        }
+        return board
+    }
+
+    public static func taiwanBus(subRoute: String) -> URL {
+        URL(string: "https://www.taiwanbus.tw/eBUSPage/Query/ws/getRData.ashx?type=4&key=\(subRoute)")!
+    }
+
+    public static func parseTaiwanBus(_ data: Data, route: String, fetchedAt: Date) throws -> LiveBoard {
+        struct Body: Decodable {
+            struct Row: Decodable {
+                let sid: String
+                let ptime: String
+            }
+            let data: [Row]
+        }
+        var board = LiveBoard(fetchedAt: fetchedAt)
+        if data.elementsEqual("[]".utf8) { return board }
+        for row in try JSONDecoder().decode(Body.self, from: data).data {
+            let key = RouteStop(route: route, stop: "THB\(row.sid)")
+            guard board.arrivals[key] == nil, let a = Arrival(taiwanBus: row.ptime, at: fetchedAt) else { continue }
+            board.arrivals[key] = a
         }
         return board
     }

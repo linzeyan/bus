@@ -40,6 +40,8 @@ final class AppModel {
     private var planner: Planner?
     private var boards: [LiveFeed: LiveBoard] = [:]
     private var attempted: Set<LiveFeed> = []
+    private var interCityBoards: [Int: LiveBoard] = [:]
+    private var interCityInFlight: Set<Int> = []
 
     var originCoordinate: Coordinate? { coordinate(of: origin) }
     var destinationCoordinate: Coordinate? { destination.flatMap(coordinate(of:)) }
@@ -98,7 +100,7 @@ final class AppModel {
     private func mergeBoards() {
         let now = Date()
         // Stale beyond five minutes is worse than none: it would show buses long gone.
-        let fresh = boards.values.filter { now.timeIntervalSince($0.fetchedAt) < 300 }
+        let fresh = (Array(boards.values) + interCityBoards.values).filter { now.timeIntervalSince($0.fetchedAt) < 300 }
         guard !fresh.isEmpty else {
             live = .empty
             liveError = attempted.count == LiveFeed.allCases.count
@@ -121,7 +123,42 @@ final class AppModel {
             }.value
             itineraries = result
             isPlanning = false
+            await refreshInterCity()
         }
+    }
+
+    private func refreshInterCity() async {
+        guard let planner else { return }
+        let net = planner.network
+        func isInterCity(_ pi: Int) -> Bool { net.pack.routes[net.pack.patterns[pi].route].isInterCity }
+        var wanted = Set<Int>()
+        if let o = originCoordinate { wanted = net.interCityPatterns(near: o, radius: planner.options.originRadius) }
+        for it in itineraries { for leg in it.legs where isInterCity(leg.pattern) { wanted.insert(leg.pattern) } }
+        let now = Date()
+        let due = wanted.subtracting(interCityInFlight)
+            .filter { interCityBoards[$0].map { now.timeIntervalSince($0.fetchedAt) > 60 } ?? true }
+            .prefix(16)
+        guard !due.isEmpty else { return }
+        interCityInFlight.formUnion(due)
+        let fetched = await withTaskGroup(of: (Int, LiveBoard?).self) { group in
+            for pi in due {
+                let p = net.pack.patterns[pi]
+                let route = net.pack.routes[p.route].uid
+                group.addTask { (pi, await LiveFeed.fetchInterCity(subRoute: p.subRoute, route: route)) }
+            }
+            var out: [(Int, LiveBoard?)] = []
+            for await r in group { out.append(r) }
+            return out
+        }
+        interCityInFlight.subtract(due)
+        for (pi, board) in fetched { interCityBoards[pi] = board ?? LiveBoard(fetchedAt: now) }
+        guard fetched.contains(where: { $0.1 != nil }) else { return }
+        mergeBoards()
+        replan()
+    }
+
+    func stopPlaces(matching query: String) -> [StopPlace] {
+        planner?.network.searchStops(query) ?? []
     }
 
     #if DEBUG

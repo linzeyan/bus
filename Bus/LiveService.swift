@@ -26,4 +26,13 @@ enum LiveFeed: CaseIterable, Sendable {
             return board.arrivals.isEmpty ? nil : board
         }
     }
+
+    static func fetchInterCity(subRoute: String, route: String) async -> LiveBoard? {
+        let now = Date()
+        let req = URLRequest(url: Feeds.taiwanBus(subRoute: subRoute), cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+            (resp as? HTTPURLResponse)?.statusCode == 200
+        else { return nil }
+        return try? Feeds.parseTaiwanBus(data, route: route, fetchedAt: now)
+    }
 }

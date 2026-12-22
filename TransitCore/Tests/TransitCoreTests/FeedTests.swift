@@ -40,3 +40,27 @@ import Testing
     #expect(merged.arrivals[RouteStop(route: "N", stop: "1")] == .inSeconds(240))
     #expect(merged.arrivals[RouteStop(route: "T", stop: "1")] == .inSeconds(300))
 }
+
+@Test func fb20261222f_taiwanBusLiveTimes() throws {
+    // taiwanbus.tw writes countdowns, timetable clock times and statuses as text.
+    let json = """
+        {"time":"19:23:09","data":[
+        {"sid":"1","ptime":"5分"},{"sid":"2","ptime":"1時05分"},{"sid":"3","ptime":"20:01"},
+        {"sid":"4","ptime":"末班車駛離"},{"sid":"5","ptime":"即將進站"},{"sid":"6","ptime":"不停靠"},
+        {"sid":"7","ptime":"19:57發車"},{"sid":"7","ptime":"3分"},{"sid":"8","ptime":"末班資訊"}]}
+        """
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = TimeZone(identifier: "Asia/Taipei")!
+    let at = c.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 19, minute: 23, second: 9))!
+    let board = try Feeds.parseTaiwanBus(Data(json.utf8), route: "THB9069", fetchedAt: at)
+    func a(_ sid: String) -> Arrival? { board.arrivals[RouteStop(route: "THB9069", stop: "THB\(sid)")] }
+    #expect(a("1") == .inSeconds(300))
+    #expect(a("2") == .inSeconds(3900))
+    #expect(a("3") == .scheduled(37 * 60 + 51))
+    #expect(a("4") == .lastBusGone)
+    #expect(a("5") == .inSeconds(60))
+    #expect(a("6") == .skipped)
+    #expect(a("7") == .scheduled(33 * 60 + 51))
+    #expect(a("8") == nil)
+    #expect(try Feeds.parseTaiwanBus(Data("[]".utf8), route: "THB9069", fetchedAt: at).arrivals.isEmpty)
+}

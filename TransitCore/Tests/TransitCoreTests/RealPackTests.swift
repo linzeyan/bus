@@ -33,3 +33,32 @@ private let taipeiMainStation = Coordinate(lat: 25.0478, lon: 121.5170)
     // Debug build on the Mac; the phone target is < 300 ms in release.
     #expect(Date().timeIntervalSince(start) < 1.0)
 }
+
+@Test func fb20261222a_mrtStationNameFindsTheBusStopsAtIt() {
+    // 使用者：「我搜尋頂溪捷運站都找不到」. Apple's search returns nothing for MRT
+    // station names, so the rider could not start or end a trip at a station.
+    let dingxi = Coordinate(lat: 25.01384, lon: 121.51538)
+    for query in ["頂溪捷運站", "捷運頂溪站", "頂溪站"] {
+        let first = network.searchStops(query).first
+        #expect(first?.name == "捷運頂溪站", "\(query)")
+        #expect((first?.coordinate.distance(to: dingxi) ?? .infinity) < 300, "\(query)")
+    }
+}
+
+@Test func fb20261222d_interCityBusesAreOffered() {
+    // 使用者：「要搭配國道客運」. 捷運南京復興站 → 桃園公車站 is one 9069 ride; with
+    // city buses only the trip came back empty.
+    let nanjingFuxing = Coordinate(lat: 25.0521, lon: 121.5439)
+    let taoyuanBusStation = Coordinate(lat: 24.9904, lon: 121.3125)
+    let result = Planner(network: network).plan(from: nanjingFuxing, to: taoyuanBusStation, live: .empty)
+    #expect(result.contains { $0.legs.contains { network.pack.routes[network.pack.patterns[$0.pattern].route].isInterCity } })
+}
+
+@Test func multiTransferSearchIsFastEnoughForTyping() {
+    // Rounds beyond one transfer scan most of the network; 淡水 → 烏來 needs them.
+    let planner = Planner(network: network)
+    let start = Date()
+    _ = planner.plan(
+        from: Coordinate(lat: 25.1677, lon: 121.4456), to: Coordinate(lat: 24.8650, lon: 121.5504), live: .empty)
+    #expect(Date().timeIntervalSince(start) < 1.5)
+}

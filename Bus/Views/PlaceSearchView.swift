@@ -10,6 +10,7 @@ struct PlaceSearchView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var completer = SearchCompleter()
     @State private var query = ""
+    @State private var stops: [StopPlace] = []
 
     var body: some View {
         NavigationStack {
@@ -19,20 +20,46 @@ struct PlaceSearchView: View {
                 } label: {
                     Label("目前位置", systemImage: "location.fill")
                 }
-                ForEach(completer.results, id: \.self) { c in
-                    Button {
-                        Task { await choose(c) }
-                    } label: {
-                        VStack(alignment: .leading) {
-                            Text(c.title)
-                            if !c.subtitle.isEmpty { Text(c.subtitle).font(.footnote).foregroundStyle(.secondary) }
+                if !stops.isEmpty {
+                    Section("公車站") {
+                        ForEach(stops, id: \.self) { s in
+                            Button {
+                                set(.place(Place(name: s.name, coordinate: s.coordinate)))
+                            } label: {
+                                Label {
+                                    VStack(alignment: .leading) {
+                                        Text(s.name)
+                                        Text("\(s.routeCount) 條路線停靠").font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                                    }
+                                } icon: {
+                                    Image(systemName: "bus").foregroundStyle(.blue)
+                                }
+                            }
+                            .tint(.primary)
                         }
                     }
-                    .tint(.primary)
+                }
+                Section {
+                    ForEach(completer.results, id: \.self) { c in
+                        Button {
+                            Task { await choose(c) }
+                        } label: {
+                            VStack(alignment: .leading) {
+                                Text(c.title)
+                                if !c.subtitle.isEmpty { Text(c.subtitle).font(.footnote).foregroundStyle(.secondary) }
+                            }
+                        }
+                        .tint(.primary)
+                    }
+                } header: {
+                    if !stops.isEmpty && !completer.results.isEmpty { Text("地點") }
                 }
             }
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: field == .origin ? "起點" : "要去哪裡？")
-            .onChange(of: query) { completer.query = query }
+            .onChange(of: query) {
+                completer.query = query
+                stops = model.stopPlaces(matching: query)
+            }
             .navigationTitle(field == .origin ? "起點" : "目的地")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } } }

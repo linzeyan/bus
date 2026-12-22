@@ -10,7 +10,7 @@ struct AboutView: View {
                 Section("資料來源") {
                     // Attribution is a licence condition for all three sources (政府資料開放授權條款).
                     Text("路線與站牌：交通部運輸資料流通服務平臺（TDX）")
-                    Text("即時到站：臺北市政府公共運輸處、新北市政府")
+                    Text("即時到站：臺北市政府公共運輸處、新北市政府、交通部公路局（公路客運）")
                     if let v = model.packVersion { LabeledContent("路線資料日期", value: v) }
                 }
                 Section("推估方式") {

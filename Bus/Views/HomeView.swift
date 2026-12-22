@@ -106,7 +106,7 @@ struct HomeView: View {
                     } else if model.originCoordinate == nil || model.destinationCoordinate == nil {
                         Text("正在取得目前位置…").foregroundStyle(.secondary)
                     } else {
-                        Text("附近找不到直達或轉乘一次的公車。").foregroundStyle(.secondary)
+                        Text("起訖點步行 1 公里內，找不到能到達的公車。").foregroundStyle(.secondary)
                     }
                 }
             } else {
@@ -117,7 +117,7 @@ struct HomeView: View {
                 } header: {
                     Text("現在出發")
                 } footer: {
-                    Text("乘車時間為推估；「即時」來自臺北市、新北市公車動態。")
+                    Text("乘車時間為推估；「即時」來自臺北市、新北市公車與公路客運動態。")
                 }
             }
         }

@@ -8,13 +8,26 @@ struct ItineraryDetailView: View {
     let id: String
     /// Walking geometry from MapKit, keyed by walk index (0 = to the first stop).
     @State private var walks: [Int: [CLLocationCoordinate2D]] = [:]
+    @State private var snapshot: Itinerary?
+
+    private var current: Itinerary? { model.itineraries.first(where: { $0.id == id }) }
 
     var body: some View {
-        if let it = model.itineraries.first(where: { $0.id == id }) {
+        if let it = current ?? snapshot {
             VStack(spacing: 0) {
+                if current == nil {
+                    Label("最新結果已沒有這個方案，等車時間不再更新。", systemImage: "exclamationmark.triangle")
+                        .font(.footnote)
+                        .foregroundStyle(.orange)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal)
+                        .padding(.vertical, 8)
+                }
                 map(it).frame(maxHeight: .infinity)
                 steps(it)
             }
+            .onAppear { snapshot = snapshot ?? current }
+            .onChange(of: current?.duration) { if let c = current { snapshot = c } }
             .navigationTitle(it.legs.map(\.routeName).joined(separator: " → "))
             .navigationBarTitleDisplayMode(.inline)
             .task(id: it.id) { await loadWalks(it) }
@@ -73,7 +86,7 @@ struct ItineraryDetailView: View {
                 Label("步行 \(Format.metres(leg.walkBefore)) 到「\(leg.board.name)」", systemImage: "figure.walk")
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
-                        RouteBadge(name: leg.routeName)
+                        RouteBadge(name: leg.routeName, isInterCity: leg.isInterCity)
                         Spacer()
                     }
                     WaitLabel(leg: leg)

@@ -94,3 +94,38 @@ private let mainLine = Array(0...30)
     let result = Planner(network: net).plan(from: origin, to: destination, live: .empty)
     #expect(result.map(\.id) == ["DIRECT"])
 }
+
+@Test func fb20261222c_tripThatNeedsThreeTransfersIsOffered() {
+    // 使用者：「要可以轉乘3次或更多」. The planner stopped at one transfer, so a trip
+    // that needs four buses came back empty, as if no bus could get there.
+    let net = makeNetwork(
+        [(0, Array(0...10)), (1, Array(10...20)), (2, Array(20...30)), (3, Array(30...40))], routes: ["A", "B", "C", "D"])
+    let far = Coordinate(lat: 0.04, lon: 121.5)
+    let result = Planner(network: net).plan(from: origin, to: far, live: .empty)
+    #expect(result.first?.legs.map(\.routeName) == ["A", "B", "C", "D"])
+}
+
+@Test func fb20261222b_placeAKilometreFromTheNearestStopStillGetsATrip() {
+    // 使用者：「起碼一公里內要找到吧」. The nearest stop is ~830 m from the origin,
+    // beyond the 600 m walk, and the trip came back empty.
+    let net = makeNetwork([(0, Array(0...30))], routes: ["R1"])
+    let westOfTheStreet = Coordinate(lat: 0, lon: 121.4918)
+    let result = Planner(network: net).plan(from: westOfTheStreet, to: destination, live: .empty)
+    #expect(result.first?.legs.map(\.routeName) == ["R1"])
+}
+
+@Test func fb20261222e_boardOnlyStopsOfAnInterCityBusCannotBeRiddenBetween() {
+    // 國道客運 in Taipei only pick up on the way out: riding one from 市府 to 台北車站
+    // isn't allowed, so offering it would leave the rider at the door of a bus that
+    // won't take them.
+    let stops = (0...40).map { i in
+        Stop(uid: "S\(i)", name: "Stop \(i)", coordinate: Coordinate(lat: Double(i) * 0.001, lon: 121.5))
+    }
+    let flags = (0...30).map { Int8($0 <= 20 ? 1 : -1) }
+    let pack = BusPack(
+        stops: stops, routes: [Route(uid: "THB1815", name: "1815")],
+        patterns: [Pattern(route: 0, direction: 0, name: "", stops: Array(0...30), subRoute: "181501", boarding: flags)])
+    let planner = Planner(network: Network(pack: pack))
+    #expect(planner.plan(from: origin, to: Coordinate(lat: 0.010, lon: 121.5), live: .empty).isEmpty)
+    #expect(planner.plan(from: origin, to: destination, live: .empty).first?.legs.map(\.routeName) == ["1815"])
+}

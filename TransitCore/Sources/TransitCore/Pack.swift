@@ -26,6 +26,7 @@ public struct Stop: Sendable, Hashable {
 public struct Route: Sendable, Hashable {
     public let uid: String
     public let name: String
+    public var isInterCity: Bool { uid.hasPrefix("THB") }
 }
 
 /// One sub-route in one direction: the ordered stops a bus actually serves.
@@ -34,6 +35,20 @@ public struct Pattern: Sendable {
     public let direction: Int
     public let name: String
     public let stops: [Int]
+    public let subRoute: String
+    public let boarding: [Int8]
+
+    public init(route: Int, direction: Int, name: String, stops: [Int], subRoute: String = "", boarding: [Int8] = []) {
+        self.route = route
+        self.direction = direction
+        self.name = name
+        self.stops = stops
+        self.subRoute = subRoute
+        self.boarding = boarding
+    }
+
+    public func canBoard(at k: Int) -> Bool { boarding.isEmpty || boarding[k] >= 0 }
+    public func canAlight(at k: Int) -> Bool { boarding.isEmpty || boarding[k] <= 0 }
 }
 
 /// The static network as shipped in BusPack.json (see tools/build_pack.py).
@@ -116,6 +131,7 @@ private struct PatternRow: Decodable {
         var c = try decoder.unkeyedContainer()
         value = Pattern(
             route: try c.decode(Int.self), direction: try c.decode(Int.self),
-            name: try c.decode(String.self), stops: try c.decode([Int].self))
+            name: try c.decode(String.self), stops: try c.decode([Int].self),
+            subRoute: try c.decode(String.self), boarding: try c.decode([Int8].self))
     }
 }
