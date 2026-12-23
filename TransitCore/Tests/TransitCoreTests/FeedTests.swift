@@ -35,7 +35,7 @@ import Testing
     let t = Date()
     let ntpc = LiveBoard(fetchedAt: t, arrivals: [RouteStop(route: "N", stop: "1"): .inSeconds(300)])
     let tpe = LiveBoard(fetchedAt: t + 60, arrivals: [RouteStop(route: "T", stop: "1"): .inSeconds(300)])
-    let merged = LiveBoard.empty.merging(ntpc).merging(tpe)
+    let merged = LiveBoard.merged([ntpc, tpe])
     #expect(merged.fetchedAt == t + 60)
     #expect(merged.arrivals[RouteStop(route: "N", stop: "1")] == .inSeconds(240))
     #expect(merged.arrivals[RouteStop(route: "T", stop: "1")] == .inSeconds(300))

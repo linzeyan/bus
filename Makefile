@@ -57,11 +57,11 @@ test: ## Planner and feed unit tests, including regressions (no simulator)
 	cd TransitCore && swift test
 
 lint: ## Format check with the Xcode toolchain's swift-format
-	xcrun swift-format lint --strict --recursive Bus TransitCore/Sources TransitCore/Tests
+	xcrun swift-format lint --strict --recursive Bus BusUITests TransitCore/Sources TransitCore/Tests
 	@git diff --quiet HEAD 2>/dev/null && git rev-parse 'HEAD^{tree}' >"$$(git rev-parse --git-path lint-ok)" || true
 
 fmt: ## Format Swift sources in place
-	xcrun swift-format format --in-place --recursive Bus TransitCore/Sources TransitCore/Tests
+	xcrun swift-format format --in-place --recursive Bus BusUITests TransitCore/Sources TransitCore/Tests
 
 check: lint test build ## Everything that gates a push or release
 

@@ -42,6 +42,7 @@ final class AppModel {
     private var attempted: Set<LiveFeed> = []
     private var interCityBoards: [Int: LiveBoard] = [:]
     private var interCityInFlight: Set<Int> = []
+    private var planning: Task<Void, Never>?
 
     var originCoordinate: Coordinate? { coordinate(of: origin) }
     var destinationCoordinate: Coordinate? { destination.flatMap(coordinate(of:)) }
@@ -106,24 +107,27 @@ final class AppModel {
             liveError = attempted.count == LiveFeed.allCases.count
             return
         }
-        live = fresh.reduce(LiveBoard.empty) { $0.merging($1) }
+        live = LiveBoard.merged(fresh)
         liveError = false
     }
 
     func replan() {
+        planning?.cancel()
         guard let planner, let from = originCoordinate, let to = destinationCoordinate else {
             itineraries = []
+            isPlanning = false
             return
         }
         isPlanning = true
         let live = self.live
-        Task {
+        planning = Task {
             let result = await Task.detached(priority: .userInitiated) {
                 planner.plan(from: from, to: to, live: live)
             }.value
+            guard !Task.isCancelled else { return }
             itineraries = result
             isPlanning = false
-            await refreshInterCity()
+            Task { await refreshInterCity() }
         }
     }
 

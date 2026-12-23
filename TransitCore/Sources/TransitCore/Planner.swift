@@ -287,23 +287,18 @@ public struct Planner: Sendable {
         let o = options
         guard o.maxRides >= 3 else { return [] }
         var rounds: [[Int: Label]] = [[:]]
-        var best = [Int: Double]()
+        var best = [Double](repeating: .infinity, count: pack.stops.count)
+        var latest = [(time: Double, round: Int)](repeating: (.infinity, -1), count: pack.stops.count)
         var marked = Set<Int>()
         for (s, m) in originStops {
             let t = o.walkSeconds(m)
             rounds[0][s] = Label(time: t, via: .origin(metres: m))
             best[s] = t
+            latest[s] = (t, 0)
             marked.insert(s)
         }
         var bestAtDestination = cutoff
         var candidates: [(round: Int, stop: Int, walkAfter: Double, total: Double)] = []
-
-        func latest(_ s: Int, before k: Int) -> (Label, Int)? {
-            for r in stride(from: k - 1, through: 0, by: -1) {
-                if let l = rounds[r][s] { return (l, r) }
-            }
-            return nil
-        }
 
         for k in 1...o.maxRides where !marked.isEmpty {
             var queue = [Int: Int]()
@@ -320,17 +315,18 @@ public struct Planner: Sendable {
                     let s = p.stops[j]
                     if let b = boarded, p.canAlight(at: j) {
                         let t = b.time + cum[j] - cum[b.position]
-                        if t < (best[s] ?? .infinity) && t < bestAtDestination {
+                        if t < best[s] && t < bestAtDestination {
                             best[s] = t
                             current[s] = Label(
                                 time: t, via: .ride(pattern: pi, board: b.position, alight: j, wait: b.wait, boardRound: b.round))
                         }
                     }
-                    guard j + 1 < p.stops.count, p.canBoard(at: j), let (l, r) = latest(s, before: k) else { continue }
+                    let l = latest[s]
+                    guard j + 1 < p.stops.count, p.canBoard(at: j), l.round >= 0 else { continue }
                     let onBoard = boarded.map { $0.time + cum[j] - cum[$0.position] } ?? .infinity
                     guard l.time < onBoard, let w = wait(pi, s, l.time), l.time + w.0 < onBoard else { continue }
                     let departs = l.time + w.0
-                    boarded = (j, departs, w, r)
+                    boarded = (j, departs, w, l.round)
                 }
             }
             let rodeTo = Set(current.keys)
@@ -338,7 +334,7 @@ public struct Planner: Sendable {
                 let t0 = current[s]!.time
                 for (n, m) in near(s) where n != s {
                     let t = t0 + o.walkSeconds(m)
-                    if t < (best[n] ?? .infinity), !rodeTo.contains(n) {
+                    if t < best[n], !rodeTo.contains(n) {
                         best[n] = t
                         current[n] = Label(time: t, via: .walk(from: s, metres: m))
                     }
@@ -350,6 +346,7 @@ public struct Planner: Sendable {
                 bestAtDestination = min(bestAtDestination, total)
                 if k >= 3 { candidates.append((k, s, m, total)) }
             }
+            for (s, l) in current { latest[s] = (l.time, k) }
             rounds.append(current)
             marked = Set(current.keys)
         }

@@ -79,20 +79,21 @@ public struct LiveBoard: Sendable {
     /// Combines boards fetched at different times. Countdowns are rebased to the newer
     /// fetch time, so a planner subtracting one age from every arrival stays right for
     /// both cities (their feeds are fetched seconds to a minute apart).
-    public func merging(_ other: LiveBoard) -> LiveBoard {
-        let at = max(fetchedAt, other.fetchedAt)
-        func rebased(_ b: LiveBoard) -> [RouteStop: Arrival] {
-            let shift = Int(at.timeIntervalSince(b.fetchedAt))
-            guard shift > 0 else { return b.arrivals }
-            return b.arrivals.mapValues {
-                switch $0 {
-                case .inSeconds(let s): .inSeconds(max(0, s - shift))
-                case .scheduled(let s): .scheduled(max(0, s - shift))
-                default: $0
-                }
+    public static func merged(_ boards: [LiveBoard]) -> LiveBoard {
+        var out = LiveBoard(fetchedAt: boards.map(\.fetchedAt).max() ?? .distantPast)
+        out.arrivals.reserveCapacity(boards.reduce(0) { $0 + $1.arrivals.count })
+        for b in boards {
+            let shift = Int(out.fetchedAt.timeIntervalSince(b.fetchedAt))
+            for (key, arrival) in b.arrivals {
+                out.arrivals[key] =
+                    switch arrival {
+                    case .inSeconds(let s): .inSeconds(max(0, s - shift))
+                    case .scheduled(let s): .scheduled(max(0, s - shift))
+                    default: arrival
+                    }
             }
         }
-        return LiveBoard(fetchedAt: at, arrivals: rebased(self).merging(rebased(other)) { _, new in new })
+        return out
     }
 }
 
