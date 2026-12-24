@@ -54,6 +54,15 @@ private let taipeiMainStation = Coordinate(lat: 25.0478, lon: 121.5170)
     #expect(result.contains { $0.legs.contains { network.pack.routes[network.pack.patterns[$0.pattern].route].isInterCity } })
 }
 
+@Test func fb20261224a_coachStationsAreFoundByWhatRidersCallThem() {
+    // 使用者：「國道客運站好像沒辦法查到」. No stop is named 國道客運, so the words a rider
+    // uses for these stations matched nothing.
+    let all = network.searchStops("國道客運站").map(\.name)
+    for station in ["臺北轉運站", "市府轉運站", "板橋客運站"] { #expect(all.contains(station), "\(all)") }
+    #expect(network.searchStops("台北國道客運站").first?.name == "臺北轉運站")
+    #expect(network.searchStops("板橋國道客運").first?.name == "板橋客運站")
+}
+
 @Test func multiTransferSearchIsFastEnoughForTyping() {
     // Rounds beyond one transfer scan most of the network; 淡水 → 烏來 needs them.
     let planner = Planner(network: network)
