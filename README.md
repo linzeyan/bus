@@ -33,3 +33,9 @@ make release  # 檢查通過後 archive 並匯出 ipa
 ## 資料來源
 
 路線、站牌與道路軌跡：交通部運輸資料流通服務平臺（TDX）。即時到站：臺北市政府公共運輸處、新北市政府。依政府資料開放授權條款第 1 版使用。
+
+## 贊助
+
+贊助完全自願，不會解鎖任何功能。除了 Ko-fi，也可以用 [USDT 或 BTC](https://linzeyan.github.io/zh-tw/support/)。
+
+<a href="https://ko-fi.com/C7A32D2NFU"><img height="36" src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" alt="Buy Me a Coffee at ko-fi.com"></a>
