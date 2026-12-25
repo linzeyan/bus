@@ -85,7 +85,7 @@ private let feeds = ProcessInfo.processInfo.environment["BUS_FEEDS"].map { URL(f
     }
 
     @Test func d_search() {
-        for query in ["台", "台北", "台北車站", "路", "中", "國小", "捷運頂溪"] {
+        for query in ["台", "台北", "台北車站", "路", "中", "國小", "捷運頂溪", "客運", "轉運", "國道客運站", "台北國道客運站", "路國道客運"] {
             let found = measure("search \(query)") { Self.network.searchStops(query) }
             #expect(!found.isEmpty)
         }

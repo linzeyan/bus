@@ -72,6 +72,34 @@ final class StressUITests: XCTestCase {
         phase("idle-end", settle: 65) {}
     }
 
+    /// Apple's live search runs beside the stop search on every key, so this needs a network.
+    func test4PlaceSearch() {
+        launch()
+        app.buttons.matching(NSPredicate(format: "label != '互換起點與目的地' AND label != '關於'")).element(boundBy: 1).tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        let names = ["桃園展演中心", "國道客運站", "咖啡", "中正路", "zzqqxx"]
+        for round in 1...4 {
+            phase("type-places-\(round)") {
+                for name in names {
+                    for character in name { field.typeText(String(character)) }
+                    sleep(1)
+                    field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: name.count))
+                }
+            }
+        }
+        phase("scroll-places") {
+            field.typeText("咖啡")
+            sleep(2)
+            let warning = app.staticTexts.containing(NSPredicate(format: "label CONTAINS '連不上地圖搜尋'")).firstMatch
+            print("STRESS search refused after typing: \(warning.exists)")
+            for _ in 0..<5 { app.swipeUp(velocity: .fast) }
+            for _ in 0..<5 { app.swipeDown(velocity: .fast) }
+        }
+        phase("idle-search", settle: 30) {}
+    }
+
     private var firstTrip: XCUIElement {
         app.buttons.containing(NSPredicate(format: "label CONTAINS '抵達'")).firstMatch
     }
