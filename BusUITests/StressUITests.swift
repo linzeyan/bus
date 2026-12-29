@@ -72,7 +72,7 @@ final class StressUITests: XCTestCase {
         phase("idle-end", settle: 65) {}
     }
 
-    /// Apple's live search runs beside the stop search on every key, so this needs a network.
+    /// Place search, answered by the injected stub, runs beside the stop search on every key.
     func test4PlaceSearch() {
         launch()
         app.buttons.matching(NSPredicate(format: "label != '互換起點與目的地' AND label != '關於'")).element(boundBy: 1).tap()
@@ -92,8 +92,6 @@ final class StressUITests: XCTestCase {
         phase("scroll-places") {
             field.typeText("咖啡")
             sleep(2)
-            let warning = app.staticTexts.containing(NSPredicate(format: "label CONTAINS '連不上地圖搜尋'")).firstMatch
-            print("STRESS search refused after typing: \(warning.exists)")
             for _ in 0..<5 { app.swipeUp(velocity: .fast) }
             for _ in 0..<5 { app.swipeDown(velocity: .fast) }
         }
@@ -121,9 +119,11 @@ final class StressUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = arguments
         app.launchEnvironment = [
-            "DYLD_INSERT_LIBRARIES": environment["STRESS_DYLIB"] ?? "",
+            "DYLD_INSERT_LIBRARIES": [environment["STRESS_DYLIB"], environment["STRESS_STUB"]].compactMap { $0 }.joined(separator: ":"),
             "STALLMON_OUT": (environment["STRESS_OUT"] ?? "") + "/stallmon.tsv",
             "STALLMON_APP": "Bus",
+            "STUB_DIR": environment["STUB_DIR"] ?? "",
+            "STUB_LOG": (environment["STRESS_OUT"] ?? "") + "/requests.tsv",
         ]
         phase("launch", settle: 3) { app.launch() }
     }
